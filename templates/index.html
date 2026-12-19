@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MP3 Studio — YouTube → MP3 & fusion</title>
+<style>
+  :root {
+    --bg: #0d1017; --card: #161b26; --line: #263042; --txt: #e8edf7;
+    --muted: #8a97ad; --accent: #5b8cff; --accent2: #ff4d6d; --ok: #37d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background:
+      radial-gradient(900px 500px at 85% -10%, #1b2a4d 0%, transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, #3a1530 0%, transparent 55%),
+      var(--bg);
+    color: var(--txt); min-height: 100vh; display: flex; flex-direction: column;
+  }
+  header { padding: 26px 20px 8px; text-align: center; }
+  h1 { margin: 0; font-size: clamp(1.6rem, 4vw, 2.3rem); letter-spacing: -0.02em; }
+  h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { color: var(--muted); margin: 8px 0 0; font-size: .95rem; }
+  main { width: min(760px, 100% - 28px); margin: 20px auto 50px; flex: 1; }
+  .tabs { display: flex; gap: 8px; background: rgba(255,255,255,.04); padding: 6px;
+    border-radius: 14px; border: 1px solid var(--line); }
+  .tabs button { flex: 1; padding: 11px 10px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--muted); font: inherit; font-weight: 600;
+    cursor: pointer; transition: .15s; }
+  .tabs button.active { background: var(--accent); color: #08101f; }
+  .panel { display: none; margin-top: 18px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 18px; padding: 22px; }
+  .panel.active { display: block; }
+  label { display: block; font-size: .86rem; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=url], input[type=number] {
+    width: 100%; padding: 13px 14px; border-radius: 11px; border: 1px solid var(--line);
+    background: #0f141e; color: var(--txt); font: inherit; outline: none; }
+  input:focus { border-color: var(--accent); }
+  .btn { margin-top: 14px; width: 100%; padding: 13px 16px; border: 0; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #7a5cff); color: white;
+    font: inherit; font-weight: 700; cursor: pointer; transition: transform .1s, opacity .15s; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:disabled { opacity: .55; cursor: wait; transform: none; }
+  .hint { color: var(--muted); font-size: .82rem; margin-top: 10px; line-height: 1.5; }
+  .status { margin-top: 14px; font-size: .92rem; min-height: 1.3em; word-break: break-word; }
+  .status.ok { color: var(--ok); } .status.err { color: #ff7b8f; }
+  .status a { color: var(--accent); }
+  .spinner { display: inline-block; width: 15px; height: 15px; margin-right: 8px;
+    border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%;
+    animation: spin .8s linear infinite; vertical-align: -2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .drops { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 620px) { .drops { grid-template-columns: 1fr; } }
+  .drop { border: 1.5px dashed var(--line); border-radius: 14px; padding: 18px 12px;
+    text-align: center; cursor: pointer; transition: .15s; background: #101624; }
+  .drop:hover, .drop.over { border-color: var(--accent); background: #14203a; }
+  .drop strong { display: block; font-size: .95rem; margin-bottom: 4px; }
+  .drop small { color: var(--muted); }
+  .drop.filled { border-style: solid; border-color: var(--ok); }
+  .drop input { display: none; }
+  .range-row { display: flex; align-items: center; gap: 12px; margin-top: 18px; }
+  .range-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .range-val { min-width: 62px; text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+  footer { text-align: center; color: #5b6880; font-size: .78rem; padding: 0 16px 22px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MP3 <span>Studio</span></h1>
+  <p class="sub">YouTube → MP3 320 kbps · fusion de 2 titres avec fondu enchaîné</p>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button id="tab-yt" class="active" onclick="showTab('yt')">▶︎ YouTube → MP3</button>
+    <button id="tab-merge" onclick="showTab('merge')">⇄ Fusionner 2 MP3</button>
+  </div>
+
+  <!-- YouTube -->
+  <section id="panel-yt" class="panel active">
+    <label for="yt-url">Lien de la vidéo YouTube</label>
+    <input id="yt-url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off">
+    <button class="btn" id="yt-btn" onclick="downloadYoutube()">Convertir en MP3 320 kbps</button>
+    <div class="status" id="yt-status"></div>
+    <p class="hint">Le fichier part directement dans les téléchargements de ton navigateur, avec titre, artiste et pochette quand YouTube les fournit. Télécharge uniquement ce que tu as le droit d'écouter.</p>
+  </section>
+
+  <!-- Fusion -->
+  <section id="panel-merge" class="panel">
+    <div class="drops">
+      <label class="drop" id="drop1">
+        <input type="file" id="file1" accept="audio/mpeg,.mp3" onchange="pickFile(1)">
+        <strong>Titre 1</strong>
+        <small id="name1">Clique ou dépose un MP3</small>
+      </label>
+      <label class="drop" id="drop2">
+        <input type="file" id="file2" accept="audio/mpeg,.mp3" onchange="pickFile(2)">
+        <strong>Titre 2</strong>
+        <small id="name2">Clique ou dépose un MP3</small>
+      </label>
+    </div>
+
+    <div class="range-row">
+      <span>Fondu enchaîné</span>
+      <input id="fade" type="range" min="0.5" max="12" step="0.5" value="3" oninput="fadeLabel()">
+      <span class="range-val" id="fade-val">3 s</span>
+    </div>
+
+    <button class="btn" id="merge-btn" onclick="mergeFiles()">Fusionner avec fondu</button>
+    <div class="status" id="merge-status"></div>
+    <p class="hint">Les deux titres sont recouverts sur la durée choisie (fondu enchaîné, 320 kbps, 44,1 kHz).</p>
+  </section>
+</main>
+
+<footer>Fonctionne en local avec yt-dlp et ffmpeg — code sur GitHub</footer>
+
+<script>
+function showTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+}
+
+function setStatus(id, html, kind) {
+  const el = document.getElementById(id);
+  el.className = 'status' + (kind ? ' ' + kind : '');
+  el.innerHTML = html;
+}
+
+/* ---------- YouTube ---------- */
+async function downloadYoutube() {
+  const url = document.getElementById('yt-url').value.trim();
+  const btn = document.getElementById('yt-btn');
+  if (!url) { setStatus('yt-status', 'Colle un lien YouTube.', 'err'); return; }
+  btn.disabled = true;
+  setStatus('yt-status', '<span class="spinner"></span>Téléchargement et conversion en cours (ça peut prendre 1 min)…');
+  try {
+    const res = await fetch('/api/youtube', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url})
+    });
+    if (!res.ok) {
+      let msg = 'Erreur ' + res.status;
+      try { const j = await res.json(); if (j.error) msg = j.error; } catch(e) {}
+      setStatus('yt-status', msg, 'err'); return;
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    let name = 'musique.mp3';
+    const m = /filename\*=UTF-8''([^;]+)/i.exec(cd) || /filename="([^"]+)"/i.exec(cd);
+    if (m) { try { name = decodeURIComponent(m[1]); } catch(e) { name = m[1]; } }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setStatus('yt-status', '✓ Prêt : <strong>' + name.replace(/</g, '&lt;') + '</strong> (' + (blob.size/1024/1024).toFixed(2) + ' Mo) — téléchargement lancé.', 'ok');
+  } catch (e) {
+    setStatus('yt-status', 'Erreur réseau : ' + e.message, 'err');
+  } finally { btn.disabled = false; }
+}
+
+/* ---------- Fusion ---------- */
+function fadeLabel() {
+  document.getElementById('fade-val').textContent = document.getElementById('fade').value + ' s';
+}
+function pickFile(n) {
+  const f = document.getElementById('file' + n).files[0];
+  const label = document.getElementById('name' + n);
+  const drop = document.getElementById('drop' + n);
+  if (f) { label.textContent = f.name + ' (' + (f.size/1024/1024).toFixed(2) + ' Mo)'; drop.classList.add('filled'); }
+  else { label.textContent = 'Clique ou dépose un MP3'; drop.classList.remove('filled'); }
+}
+async function mergeFiles() {
+  const f1 = document.getElementById('file1').files[0];
+  const f2 = document.getElementById('file2').files[0];
+  const fade = document.getElementById('fade').value;
+  const btn = document.getElementById('merge-btn');
+  if (!f1 || !f2) { setStatus('merge-status', 'Choisis deux fichiers MP3.', 'err'); return; }
+  btn.disabled = true;
+  setStatus('merge-status', '<span class="spinner"></span>Fusion en cours…');
+  const fd = new FormData();
+  fd.append('file1', f1); fd.append('file2', f2); fd.append('fade', fade);
+  try {
+    const res = await fetch('/api/merge', {method: 'POST', body: fd});
+    if (!res.ok) {
+      let msg = 'Erreur ' + res.status;
+      try { const j = await res.json(); if (j.error) msg = j.error; } catch(e) {}
+      setStatus('merge-status', msg, 'err'); return;
+    }
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    let name = 'fusion.mp3';
+    const m = /filename\*=UTF-8''([^;]+)/i.exec(cd) || /filename="([^"]+)"/i.exec(cd);
+    if (m) { try { name = decodeURIComponent(m[1]); } catch(e) { name = m[1]; } }
+    const dur = parseFloat(res.headers.get('X-Audio-Duration') || '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    setStatus('merge-status', '✓ Fusion prête : <strong>' + name.replace(/</g, '&lt;') + '</strong>' + (dur ? ' — ' + Math.floor(dur/60) + ' min ' + Math.round(dur%60) + ' s' : ''), 'ok');
+  } catch (e) {
+    setStatus('merge-status', 'Erreur réseau : ' + e.message, 'err');
+  } finally { btn.disabled = false; }
+}
+
+/* drag & drop */
+[1,2].forEach(n => {
+  const drop = document.getElementById('drop' + n);
+  ['dragenter','dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const files = e.dataTransfer.files;
+    if (files && files.length) {
+      const dt = new DataTransfer(); dt.items.add(files[0]);
+      document.getElementById('file' + n).files = dt.files; pickFile(n);
+    }
+  });
+});
+fadeLabel();
+</script>
+</body>
+</html>
