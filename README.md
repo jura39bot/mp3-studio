@@ -29,7 +29,7 @@ python app.py
 
 Ouvre ensuite <http://127.0.0.1:5000>.
 
-Variables d'environnement utiles : `HOST` (défaut `127.0.0.1`), `PORT` (défaut `5000`), `YTDLP`, `FFMPEG`, `FFPROBE` pour pointer vers des binaires particuliers.
+Utilise yt-dlp récent (≥ 2026.12) et un runtime JavaScript `node` dans le PATH pour YouTube. Variables d'environnement utiles : `HOST` (défaut `127.0.0.1`), `PORT` (défaut `5000`), `YTDLP`, `FFMPEG`, `FFPROBE` pour pointer vers des binaires particuliers.
 
 ## Utilisation
 

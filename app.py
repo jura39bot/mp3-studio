@@ -94,6 +94,7 @@ def youtube_to_mp3():
         YTDLP,
         "--no-warnings",
         "--no-playlist",
+        "--js-runtimes", "node",
         "-x",
         "--audio-format", "mp3",
         "--audio-quality", "320K",
